@@ -1,0 +1,13 @@
+{{- if .Values.podDisruptionBudget.create }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}
+  labels:
+    {{- include "pod-deletion-cost-annotation-webhook.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ default "50%" .Values.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "pod-deletion-cost-annotation-webhook.selectorLabels" . | nindent 6 }} 
+{{- end }}

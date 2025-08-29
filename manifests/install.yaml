@@ -1,0 +1,87 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: selfsigned
+  namespace: kube-system
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: webhook-certificate
+  namespace: kube-system
+spec:
+  secretName: webhook-certificate
+  dnsNames:
+  - pod-deletion-cost-webhook
+  - pod-deletion-cost-webhook.kube-system.svc
+  issuerRef:
+    name: selfsigned
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pod-deletion-cost-webhook
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pod-deletion-cost-webhook
+  template:
+    metadata:
+      labels:
+        app: pod-deletion-cost-webhook
+    spec:
+      containers:
+      - name: pod-deletion-cost-webhook
+        image: <AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/pod-delition-cost-annotation-webhook:v0.0.3
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: MONITORED_NAMESPACE
+          value: "default"
+        ports:
+        - containerPort: 443
+        volumeMounts:
+        - name: webhook-tls
+          mountPath: /etc/webhook/certs
+          readOnly: true
+      volumes:
+      - name: webhook-tls
+        secret:
+          secretName: webhook-certificate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pod-deletion-cost-webhook
+  namespace: kube-system
+spec:
+  ports:
+  - port: 443
+    targetPort: 443
+  selector:
+    app: pod-deletion-cost-webhook
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: pod-deletion-cost-webhook
+  annotations:
+    cert-manager.io/inject-ca-from: kube-system/webhook-certificate
+webhooks:
+  - name: pod-deletion-cost.example.com
+    clientConfig:
+      service:
+        name: pod-deletion-cost-webhook
+        namespace: kube-system
+        path: "/mutate-pods"
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    timeoutSeconds: 5

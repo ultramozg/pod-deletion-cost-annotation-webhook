@@ -1,0 +1,20 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: "{{ .Chart.Name }}-tls"
+spec:
+  secretName: "{{ .Chart.Name }}-tls"
+  dnsNames:
+  - {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}
+  - {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}.{{ .Release.Namespace }}.svc
+  - {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}.{{ .Release.Namespace }}.cluster.local
+  - {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local
+  issuerRef:
+    name: {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}

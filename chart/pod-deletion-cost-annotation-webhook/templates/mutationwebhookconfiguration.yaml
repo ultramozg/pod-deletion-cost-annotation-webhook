@@ -1,0 +1,21 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}
+  annotations:
+    cert-manager.io/inject-ca-from: "{{ .Release.Namespace }}/{{ .Chart.Name }}-tls"
+webhooks:
+  - name: pod-deletion-cost.example.com
+    clientConfig:
+      service:
+        name: {{ include "pod-deletion-cost-annotation-webhook.fullname" . }}
+        namespace: {{ .Release.Namespace }}
+        path: "/mutate-pods"
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    timeoutSeconds: 5
